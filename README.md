@@ -167,3 +167,10 @@ Same license as the Simple language project.
 
 - Reconciled from [`ormastes/simple`](https://github.com/ormastes/simple) `release/1.0.0` at commit `e4b3a8fa0fbc2dae61c081ce1db44860a0d17571` (`src/app/nvim_plugin/`), importing `markers.lua`, `test_lens.lua`, `test_workspace.lua`, and updated LSP/treesitter/diagnostic support.
 - Package manifest: `package.sdn` (`id: simple.nvim`, `name: simple.nvim`).
+
+## Pure-Simple UI Captures (Carbon Workbench + Tree-sitter + Brief + Math + LSP)
+
+| Theme | Contrast (Body / CTA) | Capture |
+|---|---|---|
+| `liquid_dark` | `17.43:1` / `4.59:1` | ![simple.nvim Liquid Dark](doc/screenshots/simple_nvim_liquid_dark.png) |
+| `aqua_light` | `17.65:1` / `5.30:1` | ![simple.nvim Aqua Light](doc/screenshots/simple_nvim_aqua_light.png) |
