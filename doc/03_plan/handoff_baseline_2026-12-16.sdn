@@ -1,0 +1,10 @@
+baseline:
+  destination_repo: https://github.com/ormastes/simple.nvim
+  destination_branch: main
+  donor_repo: https://github.com/ormastes/simple
+  donor_branch: release/1.0.0
+  donor_commit: e4b3a8fa0fbc2dae61c081ce1db44860a0d17571
+  donor_path: src/app/nvim_plugin
+  upstream_base_commit: 8c79c19bc34c6f9832621a479cc4ab2118f73132
+  reconciled_modules: "after/ ftdetect/ ftplugin/ lua/simple/{commands,config,health,init,lsp,markers,math,test_lens,test_workspace,treesitter}.lua plugin/simple.lua"
+  lua_host_check: "luac/nvim absent on linux-aarch64 host; LSP compatibility mapped to simple lsp"

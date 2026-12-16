@@ -162,3 +162,8 @@ Run `:checkhealth simple` to verify:
 ## License
 
 Same license as the Simple language project.
+
+## Phase 1 Reconciliation Provenance
+
+- Reconciled from [`ormastes/simple`](https://github.com/ormastes/simple) `release/1.0.0` at commit `e4b3a8fa0fbc2dae61c081ce1db44860a0d17571` (`src/app/nvim_plugin/`), importing `markers.lua`, `test_lens.lua`, `test_workspace.lua`, and updated LSP/treesitter/diagnostic support.
+- Package manifest: `package.sdn` (`id: simple.nvim`, `name: simple.nvim`).

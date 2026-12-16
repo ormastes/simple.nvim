@@ -6,6 +6,31 @@ local M = {}
 ---@type SimpleConfig
 M._config = nil
 
+--- Shell-escape argv for use with :terminal.
+---@param argv string[]
+---@return string
+function M._shell_join(argv)
+  local escaped = {}
+  for _, arg in ipairs(argv or {}) do
+    if type(arg) == "string" and arg ~= "" then
+      table.insert(escaped, vim.fn.shellescape(arg))
+    end
+  end
+  return table.concat(escaped, " ")
+end
+
+--- Open a terminal split using an argv-style command.
+---@param argv string[]
+function M._open_terminal(argv)
+  local cmd_str = M._shell_join(argv)
+  if cmd_str == "" then
+    vim.notify("No command configured", vim.log.levels.WARN)
+    return
+  end
+  vim.cmd("botright split | terminal " .. cmd_str)
+  vim.cmd("startinsert")
+end
+
 --- Setup user commands
 ---@param cfg SimpleConfig
 function M.setup(cfg)
@@ -79,11 +104,83 @@ function M.setup(cfg)
     desc = "Run Simple formatter",
   })
 
+  -- :SimpleTestAtCursor - run test/sdoctest at cursor
+  vim.api.nvim_create_user_command("SimpleTestAtCursor", function()
+    require("simple.test_lens").run_at_cursor()
+  end, {
+    desc = "Run test or sdoctest at cursor position",
+  })
+
+  -- :SimpleSdoctest [file] - run sdoctest
+  vim.api.nvim_create_user_command("SimpleSdoctest", function(cmd_opts)
+    if cmd_opts.args and cmd_opts.args ~= "" then
+      local cmd = vim.deepcopy(M._config.commands.test_cmd)
+      table.insert(cmd, "--sdoctest")
+      table.insert(cmd, cmd_opts.args)
+      M._open_terminal(cmd)
+    else
+      require("simple.test_lens").run_sdoctest()
+    end
+  end, {
+    nargs = "?",
+    complete = "file",
+    desc = "Run Simple sdoctests (current file or specified path)",
+  })
+
+  -- :SimpleTestLensToggle - toggle test lens indicators
+  vim.api.nvim_create_user_command("SimpleTestLensToggle", function()
+    require("simple.test_lens").toggle()
+  end, {
+    desc = "Toggle test lens Run indicators",
+  })
+
   -- :SimpleInfo - show plugin info
   vim.api.nvim_create_user_command("SimpleInfo", function()
     M.show_info()
   end, {
     desc = "Show simple.nvim plugin information",
+  })
+
+  vim.api.nvim_create_user_command("SimpleTestWorkspace", function()
+    require("simple.test_workspace").open()
+  end, {
+    desc = "Open the Simple test workspace",
+  })
+
+  vim.api.nvim_create_user_command("SimpleBreakpointToggle", function()
+    require("simple.markers").toggle_breakpoint()
+  end, {
+    desc = "Toggle a Simple breakpoint sign",
+  })
+
+  vim.api.nvim_create_user_command("SimpleBookmarkToggle", function()
+    require("simple.markers").toggle_bookmark()
+  end, {
+    desc = "Toggle a Simple bookmark sign",
+  })
+
+  vim.api.nvim_create_user_command("SimplePointerToggle", function()
+    require("simple.markers").toggle_pointer()
+  end, {
+    desc = "Toggle a Simple execution pointer sign",
+  })
+
+  vim.api.nvim_create_user_command("SimplePointerClear", function()
+    require("simple.markers").clear_pointer()
+  end, {
+    desc = "Clear the Simple execution pointer sign",
+  })
+
+  vim.api.nvim_create_user_command("SimpleBookmarkNext", function()
+    require("simple.markers").next_bookmark()
+  end, {
+    desc = "Jump to the next Simple bookmark",
+  })
+
+  vim.api.nvim_create_user_command("SimpleBookmarkPrev", function()
+    require("simple.markers").prev_bookmark()
+  end, {
+    desc = "Jump to the previous Simple bookmark",
   })
 
   -- Setup keymaps if enabled
@@ -107,11 +204,8 @@ function M.run_test(file)
     end
   end
 
-  local cmd_str = table.concat(cmd, " ")
-
   -- Use terminal for interactive output
-  vim.cmd("botright split | terminal " .. cmd_str)
-  vim.cmd("startinsert")
+  M._open_terminal(cmd)
 end
 
 --- Run Simple build command
@@ -123,13 +217,14 @@ function M.run_build(args)
     bin = "simple"
   end
 
-  local cmd_str = bin .. " build"
+  local cmd = { bin, "build" }
   if args and args ~= "" then
-    cmd_str = cmd_str .. " " .. args
+    for _, arg in ipairs(vim.fn.split(args)) do
+      table.insert(cmd, arg)
+    end
   end
 
-  vim.cmd("botright split | terminal " .. cmd_str)
-  vim.cmd("startinsert")
+  M._open_terminal(cmd)
 end
 
 --- Activate brief view: fold all definitions to show only signatures
@@ -255,22 +350,30 @@ function M.show_info()
     "",
     "Configuration:",
     "  LSP enabled:        " .. tostring(simple.config.lsp.enabled),
-    "  LSP cmd:            " .. table.concat(simple.config.lsp.cmd, " "),
+    "  LSP cmd:            " .. (simple.config.lsp.cmd and table.concat(simple.config.lsp.cmd, " ") or "auto"),
     "  Math enabled:       " .. tostring(simple.config.math.enabled),
     "  Math conceal:       " .. tostring(simple.config.math.conceal),
     "  Tree-sitter parser: " .. (ts.is_parser_available() and "installed" or "not installed"),
     "",
     "Commands:",
-    "  :SimpleTest [file]   - Run tests",
-    "  :SimpleBrief         - Brief view (fold all)",
-    "  :SimpleBriefExpand   - Expand all folds",
-    "  :SimpleLspRestart    - Restart LSP",
-    "  :SimpleLspLog        - Show LSP log",
-    "  :SimpleMathToggle    - Toggle math rendering",
-    "  :SimpleBuild [args]  - Run build",
-    "  :SimpleLint          - Run linter",
-    "  :SimpleFormat        - Run formatter",
-    "  :SimpleInfo          - This info panel",
+    "  :SimpleTest [file]      - Run tests",
+    "  :SimpleTestAtCursor     - Run test/sdoctest at cursor",
+    "  :SimpleSdoctest [file]  - Run sdoctests",
+    "  :SimpleTestLensToggle   - Toggle ▶ Run indicators",
+    "  :SimpleBrief            - Brief view (fold all)",
+    "  :SimpleBriefExpand      - Expand all folds",
+    "  :SimpleLspRestart       - Restart LSP",
+    "  :SimpleLspLog           - Show LSP log",
+    "  :SimpleMathToggle       - Toggle math rendering",
+    "  :SimpleBuild [args]     - Run build",
+    "  :SimpleLint             - Run linter",
+    "  :SimpleFormat           - Run formatter",
+    "  :SimpleTestWorkspace    - Open test result workspace",
+    "  :SimpleBreakpointToggle - Toggle breakpoint sign",
+    "  :SimpleBookmarkToggle   - Toggle bookmark sign",
+    "  :SimplePointerToggle    - Toggle execution pointer sign",
+    "  :SimplePointerClear     - Clear execution pointer sign",
+    "  :SimpleInfo             - This info panel",
     "",
     "Health: Run :checkhealth simple",
   }
@@ -331,7 +434,9 @@ function M._setup_keymaps(cfg)
       local p = cfg.prefix
       local opts = { buffer = bufnr, silent = true }
 
-      vim.keymap.set("n", p .. "t", "<cmd>SimpleTest<cr>", vim.tbl_extend("force", opts, { desc = "Run test" }))
+      vim.keymap.set("n", p .. "t", "<cmd>SimpleTest<cr>", vim.tbl_extend("force", opts, { desc = "Run test file" }))
+      vim.keymap.set("n", p .. "T", "<cmd>SimpleTestAtCursor<cr>", vim.tbl_extend("force", opts, { desc = "Run test at cursor" }))
+      vim.keymap.set("n", p .. "d", "<cmd>SimpleSdoctest<cr>", vim.tbl_extend("force", opts, { desc = "Run sdoctest" }))
       vim.keymap.set("n", p .. "b", "<cmd>SimpleBrief<cr>", vim.tbl_extend("force", opts, { desc = "Brief view" }))
       vim.keymap.set("n", p .. "e", "<cmd>SimpleBriefExpand<cr>", vim.tbl_extend("force", opts, { desc = "Expand all" }))
       vim.keymap.set("n", p .. "m", "<cmd>SimpleMathToggle<cr>", vim.tbl_extend("force", opts, { desc = "Toggle math" }))
@@ -339,6 +444,12 @@ function M._setup_keymaps(cfg)
       vim.keymap.set("n", p .. "i", "<cmd>SimpleInfo<cr>", vim.tbl_extend("force", opts, { desc = "Plugin info" }))
       vim.keymap.set("n", p .. "l", "<cmd>SimpleLint<cr>", vim.tbl_extend("force", opts, { desc = "Lint" }))
       vim.keymap.set("n", p .. "f", "<cmd>SimpleFormat<cr>", vim.tbl_extend("force", opts, { desc = "Format" }))
+      vim.keymap.set("n", p .. "w", "<cmd>SimpleTestWorkspace<cr>", vim.tbl_extend("force", opts, { desc = "Test workspace" }))
+      vim.keymap.set("n", p .. "x", "<cmd>SimpleBreakpointToggle<cr>", vim.tbl_extend("force", opts, { desc = "Toggle breakpoint" }))
+      vim.keymap.set("n", p .. "k", "<cmd>SimpleBookmarkToggle<cr>", vim.tbl_extend("force", opts, { desc = "Toggle bookmark" }))
+      vim.keymap.set("n", p .. "p", "<cmd>SimplePointerToggle<cr>", vim.tbl_extend("force", opts, { desc = "Toggle execution pointer" }))
+      vim.keymap.set("n", p .. "]", "<cmd>SimpleBookmarkNext<cr>", vim.tbl_extend("force", opts, { desc = "Next bookmark" }))
+      vim.keymap.set("n", p .. "[", "<cmd>SimpleBookmarkPrev<cr>", vim.tbl_extend("force", opts, { desc = "Previous bookmark" }))
     end,
   })
 end
