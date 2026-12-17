@@ -49,6 +49,8 @@ jobs:
 
       - name: Download and SHA-256 verify latest linux-x86_64 RC compiler
         id: sdk
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           sdk_dir="$RUNNER_TEMP/simple-sdk"
@@ -56,11 +58,15 @@ jobs:
           mkdir -p "$sdk_dir" "$cache_dir"
 
           python3 - <<'PYEOF' > "$RUNNER_TEMP/rc_target.env"
-          import json, re, urllib.request
+          import json, os, re, urllib.request
 
+          headers = {"Accept": "application/vnd.github+json", "User-Agent": "simple-ci"}
+          tok = os.environ.get("GH_TOKEN", "")
+          if tok:
+              headers["Authorization"] = f"Bearer {tok}"
           req = urllib.request.Request(
               "https://api.github.com/repos/ormastes/simple/releases?per_page=40",
-              headers={"Accept": "application/vnd.github+json", "User-Agent": "simple-ci"}
+              headers=headers
           )
           with urllib.request.urlopen(req, timeout=20) as resp:
               releases = json.load(resp)
