@@ -3,7 +3,14 @@ package:
   name: simple.nvim
   version: 0.1.0-alpha.1
   license: Apache-2.0
+  description: Neovim plugin for the Simple programming language
   repository: https://github.com/ormastes/simple.nvim
+  entrypoints:
+    - plugin/simple.lua
+    - lua/simple/init.lua
+    - ftdetect/simple.lua
+    - ftplugin/simple.lua
+    - after/queries/simple/highlights.scm
   donor_repository: https://github.com/ormastes/simple
   donor_branch: release/1.0.0
   donor_commit: e4b3a8fa0fbc2dae61c081ce1db44860a0d17571
