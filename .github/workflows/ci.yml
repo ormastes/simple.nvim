@@ -135,7 +135,6 @@ jobs:
               releases = json.load(resp)
 
           best_p34 = None
-          best_any = None
           for rel in releases:
               tag = rel.get("tag_name", "")
               if not tag.startswith("rc-1.0.0-rc."):
@@ -161,17 +160,13 @@ jobs:
                           is_p34 = True
                   except Exception:
                       pass
-              entry = (tag, spk, assets[spk], assets[f"{spk}.sha256"])
-              if is_p34 and best_p34 is None:
-                  best_p34 = entry
+              if is_p34:
+                  best_p34 = (tag, spk, assets[spk], assets[f"{spk}.sha256"])
                   break
-              if best_any is None:
-                  best_any = entry
 
-          chosen = best_p34 or best_any
-          if not chosen:
+          if not best_p34:
               raise SystemExit("ERROR: no attested linux-x86_64 .spk found in ormastes/simple RC releases")
-          for k, v in zip(["RC_TAG", "RC_SPK", "RC_URL", "RC_SHA_URL"], chosen):
+          for k, v in zip(["RC_TAG", "RC_SPK", "RC_URL", "RC_SHA_URL"], best_p34):
               print(f"{k}={v}")
           PYEOF
 
