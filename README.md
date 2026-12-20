@@ -176,6 +176,8 @@ Run `nvim --headless -u NONE -i NONE -l test/headless_smoke.lua` from this check
 
 To verify the LSP handshake, set `SIMPLE_NVIM_SDK` to the absolute path of the Simple SDK executable and `SIMPLE_NVIM_WORKSPACE` to a separate Simple project checkout with sources under `src/`. The test then waits for the SDK to initialize its LSP client.
 
+CI reports the standalone plugin checks independently. The SDK job verifies the release package and waits for the server to initialize in a temporary Simple project.
+
 ## Screenshots
 
 ![simple.nvim Liquid Dark](doc/screenshots/simple_nvim_liquid_dark.png)
