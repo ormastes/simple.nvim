@@ -1,26 +1,20 @@
 # Neovim Plugin (simple.nvim)
 
-Pointer doc. The canonical standalone Neovim plugin repository is
-[ormastes/simple.nvim](https://github.com/ormastes/simple.nvim); this page links
-to the repository, Simply catalog entry, Phase 1 handoff ledger, and the
-embedded plugin review status.
+The standalone Neovim plugin lives in [ormastes/simple.nvim](https://github.com/ormastes/simple.nvim).
 
 ## Canonical repository & catalog links
 
 - Repo: https://github.com/ormastes/simple.nvim (default branch `main`)
-- Inspected commit / tag: `8c79c19bc34c6f9832621a479cc4ab2118f73132` (`v0.1.0-alpha.1`,
-  2026-03-15, "feat: initial release of simple.nvim (alpha)")
+- Historical alpha baseline: `8c79c19bc34c6f9832621a479cc4ab2118f73132`
+  (`v0.1.0-alpha.1`, 2026-03-15).
 - Simply catalog entry: https://ormastes.github.io/simply/projects/simple.nvim/
 - Phase 1 handoff ledger:
-  [repo_split_cohort1_handoff_2026-12-16.sdn](../../../03_plan/infra/ecosystem_presentation/repo_split_cohort1_handoff_2026-12-16.sdn)
-- The standalone repo currently has no GitHub binary release; pin `v0.1.0-alpha.1`
-  or commit `8c79c19bc34c6f9832621a479cc4ab2118f73132` in your Neovim plugin manager.
+  [SDK handoff ledger](https://github.com/ormastes/simple/blob/release/1.0.0/doc/03_plan/infra/ecosystem_presentation/repo_split_phase1_remaining_handoff_2026-12-16.sdn).
 
 ## Install guide
 
 - Standalone install snippet (`lazy.nvim`, `packer.nvim`) and configuration:
-  [ormastes/simple.nvim README](https://github.com/ormastes/simple.nvim/blob/main/README.md)
-  and the local reference in [src/app/nvim_plugin/README.md](../../../../src/app/nvim_plugin/README.md).
+  [standalone README](../../../../README.md).
 - Requirements: Neovim >= 0.9 (0.11+ recommended), and a full Simple CLI (`simple`
   / `bin/simple`) for LSP and test/build commands.
 
@@ -34,16 +28,14 @@ embedded plugin review status.
   `src/app/nvim_plugin/` has 16 files (`+ lua/simple/markers.lua`,
   `lua/simple/test_lens.lua`, `lua/simple/test_workspace.lua`, plus updates in
   shared Lua modules such as `lua/simple/lsp.lua`).
-- **Review status:** Per the two-phase repository split plan, `src/app/nvim_plugin/`
-  remains in-tree and **unfrozen** under separate embedded-plugin review until those
-  three extra modules and shared Lua updates are reconciled into `ormastes/simple.nvim`.
-- **Host smoke status:** `nvim` is absent on the `linux-aarch64` verification host,
-  so live headless `scripts/smoke/nvim_plugin_smoke.spl` /
-  `test/03_system/tools/nvim_plugin_live_spec.spl` execution runs on a Neovim-equipped
-  host; the existing Simply PTY capture receipt for `simple.nvim` at `8c79c19bc34c6f9832621a479cc4ab2118f73132`
-  remains active.
+- **Ownership:** `ormastes/simple.nvim` owns the reconciled plugin. The SDK
+  retains a frozen compatibility copy while release qualification is pending.
+- **Headless checks:** Run `nvim --headless -u NONE -i NONE -l test/headless_smoke.lua`
+  from the plugin checkout. The Simple spec at
+  `test/03_system/tools/nvim_plugin_live_spec.spl` runs the same checks.
+  The standalone README describes the separate SDK LSP handshake.
 
 ## In-tree sources
 
-- Embedded plugin tree (under separate review): `src/app/nvim_plugin/` (`after/`, `ftdetect/`, `ftplugin/`, `lua/`, `plugin/`).
+- Frozen SDK compatibility tree: `src/app/nvim_plugin/`.
 - Language server it drives: `src/app/lsp/`.
