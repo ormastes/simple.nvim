@@ -10,7 +10,7 @@ Part of the [Simple](https://github.com/ormastes/simple) ecosystem ([Simple lang
 
 - **Filetype detection** for `.spl` files with proper indent and comment settings
 - **LSP integration** with auto-detection of the Simple language server (`src/app/lsp/`)
-- **Tree-sitter support** with registration and query path management (`src/compiler/parser/treesitter/queries/`)
+- **Tree-sitter support** with registration and query path management (`src/compiler/10.frontend/parser/treesitter/queries/`)
 - **Math block rendering** with conceal for `m{ ... }` syntax, inline Unicode preview, and LSP hover (LaTeX + Unicode)
 - **Brief view** for code overview (fold to signatures only)
 - **User commands** for testing, building, linting, and formatting
@@ -129,12 +129,11 @@ val gradient = m{ d/dx (x^2) }
 
 Math rendering works at two levels:
 
-1. **LSP hover** (primary): The LSP server at `src/app/lsp/handlers/hover.spl` detects
+1. **LSP hover** (primary): The LSP server at `src/app/lsp/<profile>/handlers/hover.spl` detects
    `m{ }` blocks and renders them using `src/lib/math_repr.spl`:
    - `render_latex_raw()` -- raw LaTeX output (`$$x^{2} + y^{2}$$`)
    - `to_pretty()` -- Unicode pretty text (`x² + y²`)
    - `to_md()` -- LaTeX markdown (`$x^{2} + y^{2}$`)
-   - MathJax SVG rendering via `src/lib/mathjax.spl` (requires Node.js)
 
 2. **Inline conceal** (supplementary): With `math.conceal = true`, the `m{` and `}`
    delimiters are concealed, the interior is highlighted with `SimpleMathBlock`, and
@@ -144,7 +143,7 @@ Math rendering works at two levels:
 ## Tree-sitter Queries
 
 The plugin automatically locates tree-sitter queries from the Simple project at
-`src/compiler/parser/treesitter/queries/`. These include:
+`src/compiler/10.frontend/parser/treesitter/queries/`. These include:
 
 - `highlights.scm` (538 lines) - Syntax highlighting (100+ keywords, 50+ scope types, operators, literals)
 - `locals.scm` (411 lines) - Scope tracking and variable resolution
