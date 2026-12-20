@@ -1,12 +1,16 @@
+<p align="center"><img src="https://raw.githubusercontent.com/ormastes/simple/release/1.0.0/assets/brand/simple-iceman.svg" width="72" alt="Simple"></p>
+
 # simple.nvim
 
 Neovim plugin for the [Simple programming language](https://github.com/ormastes/simple).
+
+Part of the [Simple](https://github.com/ormastes/simple) ecosystem ([Simple language](https://github.com/ormastes/simple), [simply](https://github.com/ormastes/simply)). Status: alpha (v0.1.0-alpha.1).
 
 ## Features
 
 - **Filetype detection** for `.spl` files with proper indent and comment settings
 - **LSP integration** with auto-detection of the Simple language server (`src/app/lsp/`)
-- **Tree-sitter support** with registration and query path management (`src/compiler/parser/treesitter/queries/`)
+- **Tree-sitter support** with registration and query path management (`src/compiler/10.frontend/parser/treesitter/queries/`)
 - **Math block rendering** with conceal for `m{ ... }` syntax, inline Unicode preview, and LSP hover (LaTeX + Unicode)
 - **Brief view** for code overview (fold to signatures only)
 - **User commands** for testing, building, linting, and formatting
@@ -46,7 +50,7 @@ use {
 Add the plugin directory to your runtime path in `init.lua`:
 
 ```lua
-vim.opt.rtp:prepend("/path/to/simple/src/app/nvim_plugin")
+vim.opt.rtp:prepend("/path/to/simple.nvim")
 require("simple").setup()
 ```
 
@@ -125,12 +129,11 @@ val gradient = m{ d/dx (x^2) }
 
 Math rendering works at two levels:
 
-1. **LSP hover** (primary): The LSP server at `src/app/lsp/handlers/hover.spl` detects
+1. **LSP hover** (primary): The LSP server at `src/app/lsp/<profile>/handlers/hover.spl` detects
    `m{ }` blocks and renders them using `src/lib/math_repr.spl`:
    - `render_latex_raw()` -- raw LaTeX output (`$$x^{2} + y^{2}$$`)
    - `to_pretty()` -- Unicode pretty text (`x² + y²`)
    - `to_md()` -- LaTeX markdown (`$x^{2} + y^{2}$`)
-   - MathJax SVG rendering via `src/lib/mathjax.spl` (requires Node.js)
 
 2. **Inline conceal** (supplementary): With `math.conceal = true`, the `m{` and `}`
    delimiters are concealed, the interior is highlighted with `SimpleMathBlock`, and
@@ -140,7 +143,7 @@ Math rendering works at two levels:
 ## Tree-sitter Queries
 
 The plugin automatically locates tree-sitter queries from the Simple project at
-`src/compiler/parser/treesitter/queries/`. These include:
+`src/compiler/10.frontend/parser/treesitter/queries/`. These include:
 
 - `highlights.scm` (538 lines) - Syntax highlighting (100+ keywords, 50+ scope types, operators, literals)
 - `locals.scm` (411 lines) - Scope tracking and variable resolution
@@ -159,24 +162,24 @@ Run `:checkhealth simple` to verify:
 - Math rendering status
 - Project structure detection
 
-## License
+## Testing
 
-Same license as the Simple language project.
+A live system spec is in `test/03_system/tools/nvim_plugin_live_spec.spl`:
 
-## Phase 1 Reconciliation Provenance
+```bash
+simple test test/03_system/tools/nvim_plugin_live_spec.spl
+```
 
-- Reconciled from [`ormastes/simple`](https://github.com/ormastes/simple) `release/1.0.0` at commit `e4b3a8fa0fbc2dae61c081ce1db44860a0d17571` (`src/app/nvim_plugin/`), importing `markers.lua`, `test_lens.lua`, `test_workspace.lua`, and updated LSP/treesitter/diagnostic support.
-- Package manifest: `package.sdn` (`id: simple.nvim`, `name: simple.nvim`).
-
-## Pure-Simple UI Captures (Carbon Workbench + Tree-sitter + Brief + Math + LSP)
-
-| Theme | Contrast (Body / CTA) | Capture |
-|---|---|---|
-| `liquid_dark` | `17.43:1` / `4.59:1` | ![simple.nvim Liquid Dark](doc/screenshots/simple_nvim_liquid_dark.png) |
-| `aqua_light` | `17.65:1` / `5.30:1` | ![simple.nvim Aqua Light](doc/screenshots/simple_nvim_aqua_light.png) |
-
-## Standalone verification
+### Standalone verification
 
 Run `nvim --headless -u NONE -i NONE -l test/headless_smoke.lua` from this checkout. It verifies filetype setup, bundled queries, commands, and LSP argument validation.
 
 To verify the LSP handshake, set `SIMPLE_NVIM_SDK` to the absolute path of the Simple SDK executable and `SIMPLE_NVIM_WORKSPACE` to a separate Simple project checkout with sources under `src/`. The test then waits for the SDK to initialize its LSP client.
+
+## Screenshots
+
+![simple.nvim Liquid Dark](doc/screenshots/simple_nvim_liquid_dark.png)
+
+## License
+
+Apache-2.0 - see [LICENSE](LICENSE).
