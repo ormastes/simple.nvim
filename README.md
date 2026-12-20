@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/ormastes/simple/release/1.0.0/assets/brand/simple-iceman.svg" width="72" alt="Simple"></p>
+
 # simple.nvim
 
 Neovim plugin for the [Simple programming language](https://github.com/ormastes/simple).
