@@ -42,10 +42,18 @@ jobs:
           [ -s "$manifest" ] || { echo "ERROR: $manifest is empty" >&2; exit 1; }
           grep -Eq '^[[:space:]]*package[[:space:]]*:' "$manifest"
           grep -Eq '^[[:space:]]*(id|name)[[:space:]]*:[[:space:]]*simple\.nvim([[:space:]]|$)' "$manifest"
-          for req in plugin/simple.lua ftdetect/simple.lua ftplugin/simple.lua after/queries/simple/highlights.scm lua/simple/init.lua test/03_system/tools/nvim_plugin_live_spec.spl; do
+          for req in plugin/simple.lua ftdetect/simple.lua ftplugin/simple.lua after/queries/simple/highlights.scm lua/simple/init.lua test/headless_smoke.lua; do
             [ -s "$req" ] || { echo "ERROR: missing plugin file $req" >&2; exit 1; }
           done
           echo "Manifest and plugin layout verified: $manifest"
+
+      - name: Run the standalone plugin headless
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq neovim
+          nvim --version | head -n 1
+          timeout 30 nvim --headless -u NONE -i NONE -l test/headless_smoke.lua
 
       - name: Download and SHA-256 verify latest linux-x86_64 RC compiler
         id: sdk

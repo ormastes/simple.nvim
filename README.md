@@ -174,3 +174,9 @@ Same license as the Simple language project.
 |---|---|---|
 | `liquid_dark` | `17.43:1` / `4.59:1` | ![simple.nvim Liquid Dark](doc/screenshots/simple_nvim_liquid_dark.png) |
 | `aqua_light` | `17.65:1` / `5.30:1` | ![simple.nvim Aqua Light](doc/screenshots/simple_nvim_aqua_light.png) |
+
+## Standalone verification
+
+Run `nvim --headless -u NONE -i NONE -l test/headless_smoke.lua` from this checkout. It verifies filetype setup, bundled queries, commands, and LSP argument validation.
+
+To verify the LSP handshake, set `SIMPLE_NVIM_SDK` to the absolute path of the Simple SDK executable and `SIMPLE_NVIM_WORKSPACE` to a separate Simple project checkout with sources under `src/`. The test then waits for the SDK to initialize its LSP client.
