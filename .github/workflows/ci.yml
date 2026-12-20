@@ -17,8 +17,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  plugin-and-sdk-check:
-    name: Manifest, Plugin Syntax & SDK Version (simple.nvim)
+  plugin-check:
+    name: Standalone Neovim plugin
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -51,94 +51,13 @@ jobs:
         run: |
           set -eu
           sudo apt-get update -qq
-          sudo apt-get install -y -qq neovim
+          sudo apt-get install -y -qq neovim lua5.4
           nvim --version | head -n 1
           timeout 30 nvim --headless -u NONE -i NONE -l test/headless_smoke.lua
 
-      - name: Download and SHA-256 verify latest linux-x86_64 RC compiler
-        id: sdk
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Check Lua and query syntax
         run: |
           set -eu
-          sdk_dir="$RUNNER_TEMP/simple-sdk"
-          cache_dir="$RUNNER_TEMP/rc-cache"
-          mkdir -p "$sdk_dir" "$cache_dir"
-
-          python3 - <<'PYEOF' > "$RUNNER_TEMP/rc_target.env"
-          import json, os, re, urllib.request
-
-          headers = {"Accept": "application/vnd.github+json", "User-Agent": "simple-ci"}
-          tok = os.environ.get("GH_TOKEN", "")
-          if tok:
-              headers["Authorization"] = f"Bearer {tok}"
-          req = urllib.request.Request(
-              "https://api.github.com/repos/ormastes/simple/releases?per_page=40",
-              headers=headers
-          )
-          with urllib.request.urlopen(req, timeout=20) as resp:
-              releases = json.load(resp)
-
-          best_p34 = None
-          best_any = None
-          for rel in releases:
-              tag = rel.get("tag_name", "")
-              if not tag.startswith("rc-1.0.0-rc."):
-                  continue
-              assets = {a["name"]: a["browser_download_url"] for a in rel.get("assets", [])}
-              spk = next((n for n in assets if re.match(r"^simple-bootstrap-.*-linux-x86_64\.spk$", n)), None)
-              if not spk or f"{spk}.sha256" not in assets:
-                  continue
-              is_p34 = False
-              if "PROVENANCE.sdn" in assets:
-                  try:
-                      with urllib.request.urlopen(assets["PROVENANCE.sdn"], timeout=10) as pr:
-                          ptxt = pr.read().decode("utf-8", "replace")
-                      if re.search(r"phase:\s*[34]\b", ptxt):
-                          is_p34 = True
-                  except Exception:
-                      pass
-              if "phase-ladder-release.sdn" in assets and not is_p34:
-                  try:
-                      with urllib.request.urlopen(assets["phase-ladder-release.sdn"], timeout=10) as mr:
-                          mtxt = mr.read().decode("utf-8", "replace")
-                      if re.search(r"platform:\s*linux-x86_64[\s\S]{0,400}highest_phase:\s*[34]\b", mtxt):
-                          is_p34 = True
-                  except Exception:
-                      pass
-              entry = (tag, spk, assets[spk], assets[f"{spk}.sha256"])
-              if is_p34 and best_p34 is None:
-                  best_p34 = entry
-                  break
-              if best_any is None:
-                  best_any = entry
-
-          chosen = best_p34 or best_any
-          if not chosen:
-              raise SystemExit("ERROR: no attested linux-x86_64 .spk found in ormastes/simple RC releases")
-          for k, v in zip(["RC_TAG", "RC_SPK", "RC_URL", "RC_SHA_URL"], chosen):
-              print(f"{k}={v}")
-          PYEOF
-
-          . "$RUNNER_TEMP/rc_target.env"
-          curl -fsSL "$RC_URL" -o "$cache_dir/$RC_SPK"
-          curl -fsSL "$RC_SHA_URL" -o "$cache_dir/${RC_SPK}.sha256"
-          (cd "$cache_dir" && sha256sum -c "${RC_SPK}.sha256")
-          tar -xzf "$cache_dir/$RC_SPK" -C "$sdk_dir" --strip-components=1
-          simple_bin=$(find "$sdk_dir" -maxdepth 3 -type f -name 'simple' | head -n 1)
-          [ -n "$simple_bin" ] && [ -x "$simple_bin" ] || { echo "ERROR: simple binary not found" >&2; exit 1; }
-          "$simple_bin" --version
-          echo "bin=$simple_bin" >> "$GITHUB_OUTPUT"
-
-      - name: Check simple --version, Lua/Vimscript syntax, and query files
-        run: |
-          set -eu
-          SIMPLE_BIN="${{ steps.sdk.outputs.bin }}"
-          timeout 30 "$SIMPLE_BIN" --version
-
-          if ! command -v luac >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq lua5.4 >/dev/null
-          fi
           for f in plugin/simple.lua ftdetect/simple.lua ftplugin/simple.lua lua/simple/*.lua; do
             luac -p "$f"
           done
@@ -179,3 +98,100 @@ jobs:
               raise SystemExit(f"Unbalanced '(' in highlights.scm: depth={depth}")
           print("Tree-sitter highlights.scm syntax PASS")
           PYEOF
+
+  plugin-and-sdk-check:
+    name: Manifest, Plugin Syntax & SDK Version (simple.nvim)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    needs: plugin-check
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download and SHA-256 verify latest linux-x86_64 RC compiler
+        id: sdk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          sdk_dir="$RUNNER_TEMP/simple-sdk"
+          cache_dir="$RUNNER_TEMP/rc-cache"
+          mkdir -p "$sdk_dir" "$cache_dir"
+
+          python3 - <<'PYEOF' > "$RUNNER_TEMP/rc_target.env"
+          import json, os, re, urllib.request
+
+          headers = {"Accept": "application/vnd.github+json", "User-Agent": "simple-ci"}
+          tok = os.environ.get("GH_TOKEN", "")
+          if tok:
+              headers["Authorization"] = f"Bearer {tok}"
+          req = urllib.request.Request(
+              "https://api.github.com/repos/ormastes/simple/releases?per_page=40",
+              headers=headers
+          )
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              releases = json.load(resp)
+
+          best_p34 = None
+          for rel in releases:
+              tag = rel.get("tag_name", "")
+              if not tag.startswith("rc-1.0.0-rc."):
+                  continue
+              assets = {a["name"]: a["browser_download_url"] for a in rel.get("assets", [])}
+              spk = next((n for n in assets if re.match(r"^simple-bootstrap-.*-linux-x86_64\.spk$", n)), None)
+              if not spk or f"{spk}.sha256" not in assets:
+                  continue
+              is_p34 = False
+              if "PROVENANCE.sdn" in assets:
+                  try:
+                      with urllib.request.urlopen(assets["PROVENANCE.sdn"], timeout=10) as pr:
+                          ptxt = pr.read().decode("utf-8", "replace")
+                      if re.search(r"phase:\s*[34]\b", ptxt):
+                          is_p34 = True
+                  except Exception:
+                      pass
+              if "phase-ladder-release.sdn" in assets and not is_p34:
+                  try:
+                      with urllib.request.urlopen(assets["phase-ladder-release.sdn"], timeout=10) as mr:
+                          mtxt = mr.read().decode("utf-8", "replace")
+                      if re.search(r"platform:\s*linux-x86_64[\s\S]{0,400}highest_phase:\s*[34]\b", mtxt):
+                          is_p34 = True
+                  except Exception:
+                      pass
+              if is_p34:
+                  best_p34 = (tag, spk, assets[spk], assets[f"{spk}.sha256"])
+                  break
+
+          if not best_p34:
+              raise SystemExit("ERROR: no attested linux-x86_64 .spk found in ormastes/simple RC releases")
+          for k, v in zip(["RC_TAG", "RC_SPK", "RC_URL", "RC_SHA_URL"], best_p34):
+              print(f"{k}={v}")
+          PYEOF
+
+          . "$RUNNER_TEMP/rc_target.env"
+          curl -fsSL "$RC_URL" -o "$cache_dir/$RC_SPK"
+          curl -fsSL "$RC_SHA_URL" -o "$cache_dir/${RC_SPK}.sha256"
+          (cd "$cache_dir" && sha256sum -c "${RC_SPK}.sha256")
+          tar -xzf "$cache_dir/$RC_SPK" -C "$sdk_dir" --strip-components=1
+          simple_bin=$(find "$sdk_dir" -maxdepth 3 -type f -name 'simple' | head -n 1)
+          [ -n "$simple_bin" ] && [ -x "$simple_bin" ] || { echo "ERROR: simple binary not found" >&2; exit 1; }
+          "$simple_bin" --version
+          echo "bin=$simple_bin" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the Simple SDK initializes the Neovim LSP client
+        env:
+          SIMPLE_NVIM_SDK: ${{ steps.sdk.outputs.bin }}
+        run: |
+          set -eu
+          "$SIMPLE_NVIM_SDK" --version
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq neovim
+          project="$RUNNER_TEMP/simple-nvim-lsp-project"
+          mkdir -p "$project/src"
+          printf 'fn main() -> i64:\n    0\n' > "$project/src/smoke.spl"
+          git -C "$project" init -q
+          git -C "$project" add src/smoke.spl
+          git -C "$project" -c user.name=CI -c user.email=ci@users.noreply.github.com commit -qm 'Create LSP smoke workspace'
+          SIMPLE_NVIM_WORKSPACE="$project" timeout 40 nvim --headless -u NONE -i NONE -l test/headless_smoke.lua
