@@ -4,7 +4,7 @@
 
 Neovim plugin for the [Simple programming language](https://github.com/ormastes/simple).
 
-Part of the [Simple](https://github.com/ormastes/simple) ecosystem ([Simple language](https://github.com/ormastes/simple), [simply](https://github.com/ormastes/simply)). Status: alpha (v0.1.0-alpha.1).
+Part of the [Simple](https://github.com/ormastes/simple) ecosystem ([Simple language](https://github.com/ormastes/simple), [simply](https://github.com/ormastes/simply)). Status: alpha (v0.1.0-alpha.2).
 
 ## Features
 
