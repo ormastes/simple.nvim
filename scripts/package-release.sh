@@ -5,14 +5,8 @@ RAW_TAG="${1:-${RELEASE_TAG:-}}"
 PUBLISHED="${RELEASE_PUBLISHED:-false}"
 ROOT_DIR="$(pwd)"
 DIST_DIR="${ROOT_DIR}/dist"
-WORK_TMP="$(mktemp -d "${TMPDIR:-/tmp}/spk-build.XXXXXX")"
-trap 'rm -rf "$WORK_TMP"' EXIT
 
-STAGE_DIR="${WORK_TMP}/stage"
-SCRATCH_DIR="${WORK_TMP}/cleanroom"
-mkdir -p "$DIST_DIR" "$STAGE_DIR" "$SCRATCH_DIR/root"
-
-eval "$(python3 - "$ROOT_DIR" "$RAW_TAG" <<'PY_META_EOF'
+METADATA="$(python3 - "$ROOT_DIR" "$RAW_TAG" <<'PY_META_EOF'
 import re, shlex, sys
 from pathlib import Path
 
@@ -82,6 +76,9 @@ else:
 if not re.match(r"^[0-9A-Za-z][0-9A-Za-z._+-]*$", version):
     raise SystemExit(f"ERROR: invalid canonical version '{version}'")
 
+if version != pkg_version:
+    raise SystemExit(f"ERROR: release version '{version}' must match package.sdn version '{pkg_version}'")
+
 prerelease = "true" if "-" in version else "false"
 print(f"PKG_NAME={shlex.quote(name)}")
 print(f"PKG_VERSION={shlex.quote(pkg_version)}")
@@ -92,6 +89,13 @@ print(f"PRERELEASE={shlex.quote(prerelease)}")
 print(f"ENTRYPOINTS_LIST={shlex.quote('|'.join(entrypoints))}")
 PY_META_EOF
 )"
+eval "$METADATA"
+
+WORK_TMP="$(mktemp -d "${TMPDIR:-/tmp}/spk-build.XXXXXX")"
+trap 'rm -rf "$WORK_TMP"' EXIT
+STAGE_DIR="${WORK_TMP}/stage"
+SCRATCH_DIR="${WORK_TMP}/cleanroom"
+mkdir -p "$DIST_DIR" "$STAGE_DIR" "$SCRATCH_DIR/root"
 
 python3 - "$ROOT_DIR" "$STAGE_DIR" <<'PY_STAGE_EOF'
 import os, shutil, sys
