@@ -11,6 +11,25 @@ assert(vim.bo.iskeyword:find("!", 1, true), "bang in Simple keywords")
 assert(not vim.bo.iskeyword:find("?", 1, true), "question mark remains an operator")
 assert(#vim.api.nvim_get_runtime_file("queries/simple/highlights.scm", false) > 0, "bundled highlights")
 
+local sdk_fixture = vim.fn.tempname()
+local sdk_query = sdk_fixture .. "/src/compiler/10.frontend/parser/treesitter/queries"
+local legacy_query = sdk_fixture .. "/src/compiler/parser/treesitter/queries"
+local workspace = sdk_fixture .. "/examples/project"
+local treesitter = require("simple.treesitter")
+local query = vim.fn.readfile(root .. "/after/queries/simple/highlights.scm")
+vim.fn.mkdir(sdk_query, "p")
+vim.fn.mkdir(legacy_query, "p")
+vim.fn.mkdir(workspace, "p")
+vim.fn.writefile(query, sdk_query .. "/highlights.scm")
+vim.fn.writefile(query, legacy_query .. "/highlights.scm")
+vim.cmd.cd(vim.fn.fnameescape(workspace))
+local query_path = treesitter._find_project_queries()
+vim.fn.delete(sdk_query .. "/highlights.scm")
+local legacy_path = treesitter._find_project_queries()
+vim.cmd.cd(vim.fn.fnameescape(root))
+assert(query_path and vim.fs.normalize(query_path) == vim.fs.normalize(sdk_query), "canonical SDK queries")
+assert(legacy_path and vim.fs.normalize(legacy_path) == vim.fs.normalize(legacy_query), "legacy SDK queries")
+
 local plugin = require("simple")
 plugin.setup({
   lsp = { enabled = false },

@@ -70,41 +70,42 @@ function M._setup_query_paths(cfg)
   M._register_queries(query_path)
 end
 
---- Find the project's tree-sitter query directory
---- Expected path: src/compiler/10.frontend/parser/treesitter/queries/
+local function find_sdk_queries(root)
+  local directories = {
+    "src/compiler/10.frontend/parser/treesitter/queries",
+    "src/compiler/parser/treesitter/queries",
+  }
+  for _, directory in ipairs(directories) do
+    local path = root .. "/" .. directory
+    if vim.fn.filereadable(path .. "/highlights.scm") == 1 then
+      return path
+    end
+  end
+end
+
+--- Find the project's tree-sitter query directory.
 ---@return string|nil
 function M._find_project_queries()
-  -- Search upward from cwd for the queries directory
-  local markers = {
-    "src/compiler/parser/treesitter/queries/highlights.scm",
-  }
-
-  local found = vim.fs.find(markers, {
-    path = vim.fn.getcwd(),
-    upward = true,
-    stop = vim.env.HOME,
-    type = "file",
-  })
-
-  if found and #found > 0 then
-    return vim.fs.dirname(found[1])
+  local root = vim.fs.normalize(vim.fn.getcwd())
+  local home = vim.env.HOME and vim.fs.normalize(vim.env.HOME)
+  while root do
+    local queries = find_sdk_queries(root)
+    if queries then
+      return queries
+    end
+    local parent = vim.fs.dirname(root)
+    if root == home or parent == root then
+      break
+    end
+    root = parent
   end
 
-  -- When the plugin is loaded from this repository, derive the query path from
-  -- this module location instead of relying on the editor cwd.
+  -- The SDK still ships a compatibility copy that may be loaded from another cwd.
   local source = debug.getinfo(1, "S").source
   if source and vim.startswith(source, "@") then
     local plugin_root = vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(source:sub(2))))
     local repo_root = vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(plugin_root)))
-    local repo_queries = repo_root .. "/src/compiler/10.frontend/parser/treesitter/queries"
-    if vim.fn.filereadable(repo_queries .. "/highlights.scm") == 1 then
-      return repo_queries
-    end
-
-    local legacy_queries = repo_root .. "/src/compiler/parser/treesitter/queries"
-    if vim.fn.filereadable(legacy_queries .. "/highlights.scm") == 1 then
-      return legacy_queries
-    end
+    return repo_root and find_sdk_queries(repo_root)
   end
 
   return nil
