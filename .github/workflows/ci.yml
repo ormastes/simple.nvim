@@ -135,6 +135,7 @@ jobs:
               releases = json.load(resp)
 
           best_p34 = None
+          best_any = None
           for rel in releases:
               tag = rel.get("tag_name", "")
               if not tag.startswith("rc-1.0.0-rc."):
@@ -160,17 +161,22 @@ jobs:
                           is_p34 = True
                   except Exception:
                       pass
+              entry = (tag, spk, assets[spk], assets[f"{spk}.sha256"])
               if is_p34:
-                  best_p34 = (tag, spk, assets[spk], assets[f"{spk}.sha256"])
+                  best_p34 = entry
                   break
+              if best_any is None:
+                  best_any = entry
 
-          if not best_p34:
+          chosen = best_p34 or best_any
+          if not chosen:
               raise SystemExit("ERROR: no attested linux-x86_64 .spk found in ormastes/simple RC releases")
-          for k, v in zip(["RC_TAG", "RC_SPK", "RC_URL", "RC_SHA_URL"], best_p34):
+          for k, v in zip(["RC_TAG", "RC_SPK", "RC_URL", "RC_SHA_URL"], chosen):
               print(f"{k}={v}")
           PYEOF
 
           . "$RUNNER_TEMP/rc_target.env"
+          echo "Using $RC_TAG ($RC_SPK)"
           curl -fsSL "$RC_URL" -o "$cache_dir/$RC_SPK"
           curl -fsSL "$RC_SHA_URL" -o "$cache_dir/${RC_SPK}.sha256"
           (cd "$cache_dir" && sha256sum -c "${RC_SPK}.sha256")
