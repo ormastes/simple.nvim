@@ -183,6 +183,40 @@ function M.setup(cfg)
     desc = "Jump to the previous Simple bookmark",
   })
 
+  -- :SimpleCodeModeSearch [query] - search Simple Code Mode tools
+  vim.api.nvim_create_user_command("SimpleCodeModeSearch", function(cmd_opts)
+    require("simple.code_mode").search(cmd_opts.args)
+  end, {
+    nargs = "*",
+    desc = "Search Simple Code Mode tools",
+  })
+
+  -- :SimpleCodeModeDescribe <tool-id> - describe a Simple Code Mode tool
+  vim.api.nvim_create_user_command("SimpleCodeModeDescribe", function(cmd_opts)
+    require("simple.code_mode").describe(cmd_opts.args)
+  end, {
+    nargs = 1,
+    desc = "Describe a Simple Code Mode tool",
+  })
+
+  -- :SimpleCodeModeCheck [file] - check a Simple Code Mode script
+  vim.api.nvim_create_user_command("SimpleCodeModeCheck", function(cmd_opts)
+    require("simple.code_mode").check(cmd_opts.args)
+  end, {
+    nargs = "?",
+    complete = "file",
+    desc = "Check a Simple Code Mode script (current file or specified path)",
+  })
+
+  -- :SimpleCodeModeRun [file] - run a Simple Code Mode script
+  vim.api.nvim_create_user_command("SimpleCodeModeRun", function(cmd_opts)
+    require("simple.code_mode").run(cmd_opts.args)
+  end, {
+    nargs = "?",
+    complete = "file",
+    desc = "Run a Simple Code Mode script (current file or specified path)",
+  })
+
   -- Setup keymaps if enabled
   if cfg.keymaps.enabled then
     M._setup_keymaps(cfg.keymaps)
@@ -354,6 +388,7 @@ function M.show_info()
     "  Math enabled:       " .. tostring(simple.config.math.enabled),
     "  Math conceal:       " .. tostring(simple.config.math.conceal),
     "  Tree-sitter parser: " .. (ts.is_parser_available() and "installed" or "not installed"),
+    "  Code Mode enabled:  " .. tostring(simple.config.code_mode and simple.config.code_mode.enabled or false),
     "",
     "Commands:",
     "  :SimpleTest [file]      - Run tests",
@@ -373,6 +408,10 @@ function M.show_info()
     "  :SimpleBookmarkToggle   - Toggle bookmark sign",
     "  :SimplePointerToggle    - Toggle execution pointer sign",
     "  :SimplePointerClear     - Clear execution pointer sign",
+    "  :SimpleCodeModeSearch   - Search Code Mode tools",
+    "  :SimpleCodeModeDescribe - Describe a Code Mode tool",
+    "  :SimpleCodeModeCheck    - Check a Code Mode script",
+    "  :SimpleCodeModeRun      - Run a Code Mode script",
     "  :SimpleInfo             - This info panel",
     "",
     "Health: Run :checkhealth simple",

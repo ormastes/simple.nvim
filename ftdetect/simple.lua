@@ -1,5 +1,5 @@
 -- ftdetect/simple.lua
--- Filetype detection for Simple language (.spl files)
+-- Filetype detection for Simple language (.spl and .cm.spl files)
 
 vim.filetype.add({
   extension = {
@@ -7,5 +7,8 @@ vim.filetype.add({
   },
   filename = {
     ["simple.sdn"] = "sdn",
+  },
+  pattern = {
+    [".*%.cm%.spl"] = "simple",
   },
 })

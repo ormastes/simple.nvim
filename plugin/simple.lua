@@ -13,6 +13,9 @@ vim.filetype.add({
   extension = {
     spl = "simple",
   },
+  pattern = {
+    [".*%.cm%.spl"] = "simple",
+  },
 })
 
 -- Create autocommand group for plugin-level events

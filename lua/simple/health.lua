@@ -43,6 +43,9 @@ function M.check()
   -- Check math rendering
   M._check_math()
 
+  -- Check Code Mode integration
+  M._check_code_mode()
+
   -- Check project structure
   M._check_project()
 end
@@ -206,6 +209,54 @@ function M._check_math()
   end
 
   vim.health.info(string.format("Math update delay: %d ms", cfg.math.update_delay))
+end
+
+function M._check_code_mode()
+  vim.health.start("Code Mode")
+
+  local cfg = require("simple").config
+  if not cfg or not cfg.code_mode then
+    vim.health.info("Code Mode not configured")
+    return
+  end
+
+  if cfg.code_mode.enabled then
+    vim.health.ok("Code Mode: enabled (profile: " .. tostring(cfg.code_mode.mcp_profile) .. ")")
+  else
+    vim.health.info("Code Mode: opt-in disabled by default")
+  end
+
+  if cfg.code_mode.auto_enable_cm_spl then
+    vim.health.ok("Code Mode *.cm.spl auto-detection: enabled")
+  else
+    vim.health.info("Code Mode *.cm.spl auto-detection: disabled")
+  end
+
+  local code_mode = require("simple.code_mode")
+  local mcp_argv, mcp_err = code_mode.build_mcp_argv()
+  if mcp_argv then
+    vim.health.ok("Code Mode MCP command: " .. table.concat(mcp_argv, " "))
+  else
+    vim.health.warn("Code Mode MCP command invalid: " .. tostring(mcp_err))
+  end
+
+  local cm_cmds = {
+    ":SimpleCodeModeSearch",
+    ":SimpleCodeModeDescribe",
+    ":SimpleCodeModeCheck",
+    ":SimpleCodeModeRun",
+  }
+  local missing = {}
+  for _, cmd in ipairs(cm_cmds) do
+    if vim.fn.exists(cmd) ~= 2 then
+      table.insert(missing, cmd)
+    end
+  end
+  if #missing == 0 then
+    vim.health.ok("Code Mode user commands available")
+  else
+    vim.health.warn("Missing Code Mode commands: " .. table.concat(missing, ", "))
+  end
 end
 
 function M._check_project()
