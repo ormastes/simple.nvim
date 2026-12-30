@@ -21,12 +21,14 @@ function M.setup(opts)
   M._setup_highlights()
 
   -- Initialize subsystems
+  require("simple.code_mode").setup(M.config)
+
   if M.config.treesitter.ensure_installed then
     require("simple.treesitter").setup(M.config.treesitter)
   end
 
   if M.config.lsp.enabled then
-    require("simple.lsp").setup(M.config.lsp)
+    require("simple.lsp").setup(M.config.lsp, M.config.code_mode)
   end
 
   if M.config.math.enabled then

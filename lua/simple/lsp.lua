@@ -16,6 +16,36 @@ local M = {}
 ---@type SimpleLspConfig
 M._config = nil
 
+---@type SimpleCodeModeConfig|nil
+M._code_mode_config = nil
+
+--- Build LSP settings table, merging opt-in Code Mode configuration when enabled.
+---@param cfg SimpleLspConfig
+---@param code_mode_cfg? SimpleCodeModeConfig
+---@return table
+local function build_settings(cfg, code_mode_cfg)
+  cfg = cfg or {}
+  local settings = vim.deepcopy(cfg.settings or {})
+  local cm = code_mode_cfg or cfg.code_mode
+  if not cm then
+    local ok, simple = pcall(require, "simple")
+    if ok and simple and simple.config and simple.config.code_mode then
+      cm = simple.config.code_mode
+    end
+  end
+  if cm and cm.enabled then
+    settings.simple = vim.tbl_deep_extend("force", settings.simple or {}, {
+      codeMode = {
+        enabled = true,
+        profile = cm.mcp_profile or "code-mode",
+      },
+    })
+  end
+  return settings
+end
+
+M._build_settings = build_settings
+
 --- Locate the Simple LSP server binary.
 --- The server is started with `simple lsp` (or `bin/simple lsp`).
 --- Checks (in order):
@@ -160,7 +190,8 @@ end
 --- Start or attach the Simple LSP for one buffer.
 ---@param bufnr integer
 ---@param cfg SimpleLspConfig
-local function start_for_buffer(bufnr, cfg)
+---@param code_mode_cfg? SimpleCodeModeConfig
+local function start_for_buffer(bufnr, cfg, code_mode_cfg)
   if not vim.api.nvim_buf_is_valid(bufnr) or vim.bo[bufnr].filetype ~= "simple" then
     return
   end
@@ -182,7 +213,7 @@ local function start_for_buffer(bufnr, cfg)
     name = "simple_ls",
     cmd = cmd,
     root_dir = root_dir,
-    settings = cfg.settings or {},
+    settings = build_settings(cfg, code_mode_cfg),
     capabilities = M._make_capabilities(),
     on_attach = function(client, buf)
       default_on_attach(client, buf)
@@ -195,20 +226,21 @@ end
 
 M._start_for_buffer = start_for_buffer
 
-function M.setup(cfg)
+function M.setup(cfg, code_mode_cfg)
   cfg = cfg or {}
   M._config = cfg
+  M._code_mode_config = code_mode_cfg
 
   vim.api.nvim_create_autocmd("FileType", {
     group = vim.api.nvim_create_augroup("simple_lsp", { clear = true }),
     pattern = "simple",
     callback = function(ev)
-      start_for_buffer(ev.buf, cfg)
+      start_for_buffer(ev.buf, cfg, code_mode_cfg)
     end,
   })
 
   for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-    start_for_buffer(bufnr, cfg)
+    start_for_buffer(bufnr, cfg, code_mode_cfg)
   end
 end
 

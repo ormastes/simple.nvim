@@ -9,6 +9,7 @@ local M = {}
 ---@field treesitter SimpleTreesitterConfig
 ---@field commands SimpleCommandsConfig
 ---@field keymaps SimpleKeymapsConfig
+---@field code_mode SimpleCodeModeConfig
 
 ---@class SimpleLspConfig
 ---@field enabled boolean
@@ -35,6 +36,12 @@ local M = {}
 ---@class SimpleKeymapsConfig
 ---@field enabled boolean
 ---@field prefix string
+
+---@class SimpleCodeModeConfig
+---@field enabled boolean
+---@field cmd string[]
+---@field mcp_profile string
+---@field auto_enable_cm_spl boolean
 
 ---@type SimpleConfig
 M.defaults = {
@@ -63,6 +70,12 @@ M.defaults = {
   keymaps = {
     enabled = true,
     prefix = "<localleader>s",
+  },
+  code_mode = {
+    enabled = false,
+    cmd = { "simple", "code-mode" },
+    mcp_profile = "code-mode",
+    auto_enable_cm_spl = true,
   },
 }
 
